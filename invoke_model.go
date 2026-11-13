@@ -103,6 +103,9 @@ type PingBatchRequest struct {
 	Timeout     int                    `json:"timeout,omitempty"`
 	URL         string                 `json:"url,omitempty"`
 	LocationURL string                 `json:"locationUrl,omitempty"`
+	// "auto" -- привязать пробы к физическому интерфейсу (мимо туннеля, iOS),
+	// имя -- к этому интерфейсу, пусто -- как раньше.
+	BindInterface string `json:"bindInterface,omitempty"`
 }
 
 type PingBatchItemRequest struct {
@@ -112,6 +115,8 @@ type PingBatchItemRequest struct {
 
 type PingBatchResponse struct {
 	Results []PingBatchItemResponse `json:"results,omitempty"`
+	// Интерфейс, к которому привязаны пробы (если просили).
+	Interface string `json:"interface,omitempty"`
 }
 
 type PingBatchItemResponse struct {

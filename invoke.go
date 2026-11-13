@@ -269,6 +269,11 @@ func invokePingBatch(payload json.RawMessage) string {
 		return encodeInvokeResponse(nil, err)
 	}
 
+	iface, err := xray.ResolveBindInterface(request.BindInterface)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+
 	configs := make([]xray.PingBatchItem, len(request.Configs))
 	for i, config := range request.Configs {
 		// Амнезия поднимается только на время пробы. Если тот же ключ уже
@@ -278,6 +283,11 @@ func invokePingBatch(payload json.RawMessage) string {
 			prepared = config.XrayJson
 		} else {
 			defer release()
+		}
+		if iface != "" {
+			if bound, berr := xray.BindOutboundsToInterface(prepared, iface); berr == nil {
+				prepared = bound
+			}
 		}
 		configs[i] = xray.PingBatchItem{
 			XrayJSON:    prepared,
@@ -305,7 +315,7 @@ func invokePingBatch(payload json.RawMessage) string {
 			LocationError: result.LocationError,
 		}
 	}
-	return encodeInvokeResponse(&PingBatchResponse{Results: responseResults}, nil)
+	return encodeInvokeResponse(&PingBatchResponse{Results: responseResults, Interface: iface}, nil)
 }
 
 func invokeTestXray(payload json.RawMessage) string {
