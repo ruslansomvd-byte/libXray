@@ -22,6 +22,9 @@ const (
 	LibXrayMethodStopXray                    LibXrayMethod = "stopXray"
 	LibXrayMethodXrayVersion                 LibXrayMethod = "xrayVersion"
 	LibXrayMethodGetXrayState                LibXrayMethod = "getXrayState"
+	// Закрепить выход за балансировщиком / узнать его состояние без перезапуска.
+	LibXrayMethodSetBalancerOverride LibXrayMethod = "setBalancerOverride"
+	LibXrayMethodGetBalancerState    LibXrayMethod = "getBalancerState"
 
 	// Движок AmneziaWG. Живёт рядом с Xray в той же библиотеке и делит с
 	// ним один туннель: двух расширений туннеля мы намеренно избегаем.
@@ -30,6 +33,8 @@ const (
 	LibXrayMethodAwgState     LibXrayMethod = "awgState"
 	LibXrayMethodAwgStats     LibXrayMethod = "awgStats"
 	LibXrayMethodAwgParseConf LibXrayMethod = "awgParseConf"
+	// Переоткрыть сокеты движка после смены сети (см. awg.Rebind).
+	LibXrayMethodAwgRebind LibXrayMethod = "awgRebind"
 	// Амнезия как socks-выход Xray (см. awg/socks.go).
 	LibXrayMethodAwgSocksStart   LibXrayMethod = "awgSocksStart"
 	LibXrayMethodAwgPing         LibXrayMethod = "awgPing"
@@ -146,6 +151,12 @@ type TestXrayRequest struct {
 
 type XrayVersionResponse struct {
 	Version string `json:"version,omitempty"`
+}
+
+type BalancerOverrideRequest struct {
+	Balancer string `json:"balancer"`
+	// Пусто -- снять закрепление.
+	Target string `json:"target"`
 }
 
 type GetXrayStateResponse struct {

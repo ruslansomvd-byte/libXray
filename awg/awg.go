@@ -128,6 +128,22 @@ func Stop() error {
 	return nil
 }
 
+// Rebind заново открывает UDP-сокеты движка на текущем интерфейсе.
+//
+// 13.11.2026: при смене сети (Wi-Fi <-> сотовая) сокеты движка остаются
+// привязанными к старому интерфейсу, туннель Амнезии на iOS падал с
+// «внутренней ошибкой» (NEProviderStopReason 17) и приходил пуш «VPN
+// отключился». Официальный WireGuard для iOS в этом месте зовёт тот же
+// BindUpdate (wgBumpSockets). Незапущенный движок -- не ошибка.
+func Rebind() error {
+	mu.Lock()
+	defer mu.Unlock()
+	if current == nil {
+		return nil
+	}
+	return current.BindUpdate()
+}
+
 // IsRunning — поднят ли движок.
 func IsRunning() bool {
 	mu.Lock()

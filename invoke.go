@@ -60,6 +60,22 @@ func Invoke(requestJSON string) string {
 		return invokeStopXray()
 	case LibXrayMethodXrayVersion:
 		return encodeInvokeResponse(&XrayVersionResponse{Version: xray.XrayVersion()}, nil)
+	case LibXrayMethodSetBalancerOverride:
+		request, err := decodePayload[BalancerOverrideRequest](request.Payload)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		return encodeInvokeNoDataResponse(xray.SetBalancerOverride(request.Balancer, request.Target))
+	case LibXrayMethodGetBalancerState:
+		request, err := decodePayload[BalancerOverrideRequest](request.Payload)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		state, err := xray.GetBalancerState(request.Balancer)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		return encodeInvokeResponse(&state, nil)
 	case LibXrayMethodGetXrayState:
 		return encodeInvokeResponse(&GetXrayStateResponse{Running: xray.GetXrayState()}, nil)
 	case LibXrayMethodAwgStart:
@@ -68,6 +84,8 @@ func Invoke(requestJSON string) string {
 		return invokeAwgStop()
 	case LibXrayMethodAwgState:
 		return invokeAwgState()
+	case LibXrayMethodAwgRebind:
+		return encodeInvokeNoDataResponse(awg.Rebind())
 	case LibXrayMethodAwgStats:
 		return invokeAwgStats()
 	case LibXrayMethodAwgParseConf:
