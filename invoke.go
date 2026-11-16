@@ -97,6 +97,9 @@ func Invoke(requestJSON string) string {
 		if err != nil {
 			return encodeInvokeResponse(nil, err)
 		}
+		if req.BindInterface, err = xray.ResolveBindInterface(req.BindInterface); err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
 		resp, err := awg.Ping(req)
 		if err != nil {
 			return encodeInvokeResponse(nil, err)

@@ -305,6 +305,12 @@ type Userspace struct {
 
 // StartUserspace поднимает амнезию из .conf панели без tun и отдаёт socks.
 func StartUserspace(confText string) (*Userspace, error) {
+	return StartUserspaceBound(confText, "")
+}
+
+// StartUserspaceBound -- то же, но UDP движка привязан к интерфейсу iface
+// (замер мимо поднятого VPN на iOS, 17.11). Пустой iface -- без привязки.
+func StartUserspaceBound(confText, iface string) (*Userspace, error) {
 	p, err := ParseConf(confText)
 	if err != nil {
 		return nil, fmt.Errorf("конфигурация не разобрана: %w", err)
@@ -330,7 +336,8 @@ func StartUserspace(confText string) (*Userspace, error) {
 	if err != nil {
 		return nil, fmt.Errorf("сетевой стек: %w", err)
 	}
-	dev := device.NewDevice(tunDev, conn.NewDefaultBind(), device.NewLogger(device.LogLevelError, "[awg] "))
+	bind := conn.NewDefaultBind()
+	dev := device.NewDevice(tunDev, bind, device.NewLogger(device.LogLevelError, "[awg] "))
 	if err := dev.IpcSet(p.UAPI); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("конфигурация не принята ядром: %w", err)
@@ -338,6 +345,10 @@ func StartUserspace(confText string) (*Userspace, error) {
 	if err := dev.Up(); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("не удалось поднять движок: %w", err)
+	}
+	if err := bindToInterface(bind, iface); err != nil {
+		dev.Close()
+		return nil, fmt.Errorf("привязка к %s: %w", iface, err)
 	}
 	s, err := ServeSocks(newCachedNetwork(&stackNetwork{tnet: tnet, addrs: addrs}))
 	if err != nil {

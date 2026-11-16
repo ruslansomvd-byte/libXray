@@ -44,12 +44,22 @@ type socksAccess struct {
 // возвращает порт и функцию, которая её отпускает. Отпускать можно
 // сколько угодно раз — сработает первый.
 func acquire(conf string) (socksAccess, func(), error) {
-	id := sha256.Sum256([]byte(conf))
+	return acquireBound(conf, "")
+}
+
+// acquireBound: движок с привязкой к интерфейсу -- отдельный экземпляр (ключ
+// включает интерфейс), чтобы не задеть общий движок туннеля.
+func acquireBound(conf, iface string) (socksAccess, func(), error) {
+	key := conf
+	if iface != "" {
+		key = conf + "\x00bind:" + iface
+	}
+	id := sha256.Sum256([]byte(key))
 	socksMu.Lock()
 	defer socksMu.Unlock()
 	e, ok := socksRun[id]
 	if !ok {
-		u, err := StartUserspace(conf)
+		u, err := StartUserspaceBound(conf, iface)
 		if err != nil {
 			return socksAccess{}, nil, err
 		}

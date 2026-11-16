@@ -27,6 +27,9 @@ type PingRequest struct {
 	Conf    string `json:"conf"`
 	URL     string `json:"url"`
 	Timeout int    `json:"timeout"`
+	// BindInterface: "" -- обычный путь; "auto" или имя (en0, pdp_ip0) --
+	// UDP амнезии мимо поднятого VPN (iOS, 17.11). "auto" разрешает invoke.
+	BindInterface string `json:"bindInterface,omitempty"`
 }
 
 // PingResponse -- задержка в мс.
@@ -46,7 +49,7 @@ func Ping(req PingRequest) (PingResponse, error) {
 	if req.URL == "" {
 		req.URL = "http://cp.cloudflare.com/generate_204"
 	}
-	acc, release, err := acquire(req.Conf)
+	acc, release, err := acquireBound(req.Conf, req.BindInterface)
 	if err != nil {
 		return PingResponse{}, err
 	}
