@@ -42,3 +42,31 @@ func bindToInterface(b conn.Bind, iface string) error {
 	}
 	return nil
 }
+
+
+// boundBind открывает сокеты движка и сразу привязывает их к интерфейсу --
+// до первого рукопожатия (иначе первое уходит в VPN, а повтор WireGuard
+// только через 5 с) и заново при каждом переоткрытии (смена сети).
+type boundBind struct {
+	conn.Bind
+	iface string
+}
+
+func (b *boundBind) Open(port uint16) ([]conn.ReceiveFunc, uint16, error) {
+	fns, p, err := b.Bind.Open(port)
+	if err != nil {
+		return fns, p, err
+	}
+	if err := bindToInterface(b.Bind, b.iface); err != nil {
+		_ = b.Bind.Close()
+		return nil, 0, err
+	}
+	return fns, p, nil
+}
+
+func newBind(iface string) conn.Bind {
+	if iface == "" {
+		return conn.NewDefaultBind()
+	}
+	return &boundBind{Bind: conn.NewDefaultBind(), iface: iface}
+}

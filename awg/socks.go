@@ -29,7 +29,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/amnezia-vpn/amneziawg-go/v3/conn"
 	"github.com/amnezia-vpn/amneziawg-go/v3/device"
 	"github.com/xtls/libxray/awg/netstack"
 )
@@ -336,8 +335,7 @@ func StartUserspaceBound(confText, iface string) (*Userspace, error) {
 	if err != nil {
 		return nil, fmt.Errorf("сетевой стек: %w", err)
 	}
-	bind := conn.NewDefaultBind()
-	dev := device.NewDevice(tunDev, bind, device.NewLogger(device.LogLevelError, "[awg] "))
+	dev := device.NewDevice(tunDev, newBind(iface), device.NewLogger(device.LogLevelError, "[awg] "))
 	if err := dev.IpcSet(p.UAPI); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("конфигурация не принята ядром: %w", err)
@@ -345,10 +343,6 @@ func StartUserspaceBound(confText, iface string) (*Userspace, error) {
 	if err := dev.Up(); err != nil {
 		dev.Close()
 		return nil, fmt.Errorf("не удалось поднять движок: %w", err)
-	}
-	if err := bindToInterface(bind, iface); err != nil {
-		dev.Close()
-		return nil, fmt.Errorf("привязка к %s: %w", iface, err)
 	}
 	s, err := ServeSocks(newCachedNetwork(&stackNetwork{tnet: tnet, addrs: addrs}))
 	if err != nil {

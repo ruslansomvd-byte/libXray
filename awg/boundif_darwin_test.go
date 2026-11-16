@@ -89,3 +89,26 @@ func TestBindToPhysicalInterfaceReachesInternet(t *testing.T) {
 	}
 	t.Fatalf("нет ответа через %s", iface)
 }
+
+// Обёртка привязывает сокет в момент Open (до первого рукопожатия) и при переоткрытии.
+func TestBoundBindBindsOnEveryOpen(t *testing.T) {
+	b := newBind("lo0")
+	lo, _ := net.InterfaceByName("lo0")
+	for i := 0; i < 2; i++ {
+		if _, _, err := b.Open(0); err != nil {
+			t.Fatal(err)
+		}
+		fd, err := b.(*boundBind).Bind.(conn.PeekLookAtSocketFd).PeekLookAtSocketFd4()
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, _ := unix.GetsockoptInt(fd, unix.IPPROTO_IP, unix.IP_BOUND_IF)
+		if got != lo.Index {
+			t.Fatalf("открытие %d: IP_BOUND_IF=%d, ждали %d", i+1, got, lo.Index)
+		}
+		_ = b.Close()
+	}
+	if _, ok := newBind("").(*boundBind); ok {
+		t.Fatal("без интерфейса -- обычный движок")
+	}
+}
