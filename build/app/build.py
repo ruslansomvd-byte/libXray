@@ -9,9 +9,17 @@ from app.cmd import (
 
 LIBXRAY_MOD_NAME = "github.com/xtls/libxray"
 XRAY_CORE_MOD_NAME = "github.com/xtls/xray-core"
-# Go modules resolve the Xray-core v26.10.17 release tag through this version.
-DEFAULT_XRAY_CORE_VERSION = "v1.260327.1-0.20261017152356-92ccc939aaf4"
 LOCAL_XRAY_CORE_DIR_NAME = "Xray-core"
+
+
+def go_mod_xray_core_version(lib_dir: str) -> str:
+    """Версия github.com/xtls/xray-core из go.mod (единственный источник правды)."""
+    with open(os.path.join(lib_dir, "go.mod")) as f:
+        for line in f:
+            parts = line.split()
+            if len(parts) >= 2 and parts[0] in (XRAY_CORE_MOD_NAME, "require") and XRAY_CORE_MOD_NAME in parts:
+                return parts[parts.index(XRAY_CORE_MOD_NAME) + 1]
+    return ""
 
 
 class Builder(object):
@@ -91,11 +99,13 @@ class Builder(object):
             if ret.returncode != 0:
                 raise Exception("go mod edit dropreplace failed")
 
-            ret = subprocess.run(
-                ["go", "get", f"{XRAY_CORE_MOD_NAME}@{DEFAULT_XRAY_CORE_VERSION}"]
-            )
-            if ret.returncode != 0:
-                raise Exception("go get xray-core failed")
+            # SFERA 17.11.2026: версию ядра задаёт ТОЛЬКО go.mod. Раньше здесь
+            # был принудительный `go get` на зашитую версию (v26.10.17) -- сборка
+            # молча откатывала ядро на 26.10.17 (так ушла 4.2.14 со старым
+            # ядром). Теперь версия из go.mod проверяется до и после подготовки.
+            wanted = go_mod_xray_core_version(self.lib_dir)
+            if not wanted:
+                raise Exception("go.mod: нет github.com/xtls/xray-core")
 
         ret = subprocess.run(
             [
@@ -106,6 +116,11 @@ class Builder(object):
         )
         if ret.returncode != 0:
             raise Exception("go mod tidy failed")
+        if not self.use_local_xray_core:
+            got = go_mod_xray_core_version(self.lib_dir)
+            if got != wanted:
+                raise Exception(f"xray-core сменился при подготовке: {wanted} -> {got}")
+            print(f"SFERA: xray-core {got}", flush=True)
 
     def download_geo(self):
         os.chdir(self.lib_dir)
