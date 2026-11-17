@@ -1,13 +1,16 @@
 package libXray
 
 import (
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"runtime"
 	"sync"
+	"time"
 
 	"github.com/xtls/libxray/awg"
+	"github.com/xtls/libxray/directhttp"
 	"github.com/xtls/libxray/geo"
 	"github.com/xtls/libxray/nodep"
 	"github.com/xtls/libxray/share"
@@ -66,6 +69,8 @@ func Invoke(requestJSON string) string {
 			return encodeInvokeResponse(nil, err)
 		}
 		return encodeInvokeResponse(TunTrafficResponse{Uplink: t.Uplink, Downlink: t.Downlink, Counted: t.Counted}, nil)
+	case LibXrayMethodDirectHTTP:
+		return invokeDirectHTTP(request.Payload)
 	case LibXrayMethodProbePath:
 		req, err := decodePayload[ProbePathRequest](request.Payload)
 		if err != nil {
@@ -485,4 +490,30 @@ func goMemStats() *GoMemStats {
 		NumGC:       m.NumGC,
 		AwgEngines:  awg.SocksRunning(),
 	}
+}
+
+func invokeDirectHTTP(payload json.RawMessage) string {
+	req, err := decodePayload[DirectHTTPRequest](payload)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	body, err := base64.StdEncoding.DecodeString(req.BodyBase64)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	iface, err := xray.ResolveBindInterface(req.BindInterface)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	r, err := directhttp.Do(directhttp.Request{
+		Method: req.Method, URL: req.URL, Headers: req.Headers, Body: body,
+		ContentType: req.ContentType, Interface: iface, DNS: req.DNS,
+		Timeout: time.Duration(req.TimeoutSec) * time.Second,
+	})
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	return encodeInvokeResponse(DirectHTTPResponse{
+		Status: r.Status, BodyBase64: base64.StdEncoding.EncodeToString(r.Body), Interface: iface,
+	}, nil)
 }

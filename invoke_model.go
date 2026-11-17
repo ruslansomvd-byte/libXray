@@ -18,8 +18,10 @@ const (
 	LibXrayMethodPingBatch                   LibXrayMethod = "pingBatch"
 	LibXrayMethodPingLive                    LibXrayMethod = "pingLive"
 	// 17.11.2026: путь приложений (tun -> DNS -> маршрутизация), не только выход.
-	LibXrayMethodTunTraffic   LibXrayMethod = "tunTraffic"
-	LibXrayMethodProbePath    LibXrayMethod = "probePath"
+	LibXrayMethodTunTraffic LibXrayMethod = "tunTraffic"
+	LibXrayMethodProbePath  LibXrayMethod = "probePath"
+	// 17.11.2026: один HTTP-запрос мимо туннеля (журнал, когда туннель висит).
+	LibXrayMethodDirectHTTP   LibXrayMethod = "directHttp"
 	LibXrayMethodTestXray     LibXrayMethod = "testXray"
 	LibXrayMethodRunXray      LibXrayMethod = "runXray"
 	LibXrayMethodStopXray     LibXrayMethod = "stopXray"
@@ -174,6 +176,23 @@ type ProbePathResponse struct {
 	DownloadMs    int64  `json:"downloadMs"`
 	DownloadBytes int64  `json:"downloadBytes"`
 	DownloadError string `json:"downloadError,omitempty"`
+}
+
+type DirectHTTPRequest struct {
+	Method        string            `json:"method,omitempty"`
+	URL           string            `json:"url,omitempty"`
+	Headers       map[string]string `json:"headers,omitempty"`
+	BodyBase64    string            `json:"bodyBase64,omitempty"`
+	ContentType   string            `json:"contentType,omitempty"`
+	BindInterface string            `json:"bindInterface,omitempty"` // "auto" -- физический
+	DNS           string            `json:"dns,omitempty"`           // "77.88.8.8:53"
+	TimeoutSec    int               `json:"timeoutSec,omitempty"`
+}
+
+type DirectHTTPResponse struct {
+	Status     int    `json:"status"`
+	BodyBase64 string `json:"bodyBase64,omitempty"`
+	Interface  string `json:"interface,omitempty"`
 }
 
 type RunXrayRequest struct {
