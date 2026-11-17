@@ -17,11 +17,14 @@ const (
 	LibXrayMethodCountGeoData                LibXrayMethod = "countGeoData"
 	LibXrayMethodPingBatch                   LibXrayMethod = "pingBatch"
 	LibXrayMethodPingLive                    LibXrayMethod = "pingLive"
-	LibXrayMethodTestXray                    LibXrayMethod = "testXray"
-	LibXrayMethodRunXray                     LibXrayMethod = "runXray"
-	LibXrayMethodStopXray                    LibXrayMethod = "stopXray"
-	LibXrayMethodXrayVersion                 LibXrayMethod = "xrayVersion"
-	LibXrayMethodGetXrayState                LibXrayMethod = "getXrayState"
+	// 17.11.2026: путь приложений (tun -> DNS -> маршрутизация), не только выход.
+	LibXrayMethodTunTraffic   LibXrayMethod = "tunTraffic"
+	LibXrayMethodProbePath    LibXrayMethod = "probePath"
+	LibXrayMethodTestXray     LibXrayMethod = "testXray"
+	LibXrayMethodRunXray      LibXrayMethod = "runXray"
+	LibXrayMethodStopXray     LibXrayMethod = "stopXray"
+	LibXrayMethodXrayVersion  LibXrayMethod = "xrayVersion"
+	LibXrayMethodGetXrayState LibXrayMethod = "getXrayState"
 	// Закрепить выход за балансировщиком / узнать его состояние без перезапуска.
 	LibXrayMethodSetBalancerOverride LibXrayMethod = "setBalancerOverride"
 	LibXrayMethodGetBalancerState    LibXrayMethod = "getBalancerState"
@@ -144,6 +147,33 @@ type PingLiveItemResponse struct {
 	Success bool   `json:"success"`
 	Delay   int64  `json:"delay"`
 	Error   string `json:"error,omitempty"`
+}
+
+type TunTrafficRequest struct {
+	Tag string `json:"tag,omitempty"`
+}
+
+type TunTrafficResponse struct {
+	Uplink   int64 `json:"uplink"`
+	Downlink int64 `json:"downlink"`
+	Counted  bool  `json:"counted"`
+}
+
+type ProbePathRequest struct {
+	URL       string `json:"url,omitempty"`
+	MinBytes  int64  `json:"minBytes,omitempty"`
+	Timeout   int    `json:"timeout,omitempty"`
+	DNSDomain string `json:"dnsDomain,omitempty"`
+}
+
+type ProbePathResponse struct {
+	DNSOK         bool   `json:"dnsOk"`
+	DNSMs         int64  `json:"dnsMs"`
+	DNSError      string `json:"dnsError,omitempty"`
+	DownloadOK    bool   `json:"downloadOk"`
+	DownloadMs    int64  `json:"downloadMs"`
+	DownloadBytes int64  `json:"downloadBytes"`
+	DownloadError string `json:"downloadError,omitempty"`
 }
 
 type RunXrayRequest struct {

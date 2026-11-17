@@ -52,6 +52,33 @@ func Invoke(requestJSON string) string {
 		return invokePingBatch(request.Payload)
 	case LibXrayMethodPingLive:
 		return invokePingLive(request.Payload)
+	case LibXrayMethodTunTraffic:
+		req, err := decodePayload[TunTrafficRequest](request.Payload)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		tag := req.Tag
+		if tag == "" {
+			tag = "tun-in"
+		}
+		t, err := xray.GetTunTraffic(tag)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		return encodeInvokeResponse(TunTrafficResponse{Uplink: t.Uplink, Downlink: t.Downlink, Counted: t.Counted}, nil)
+	case LibXrayMethodProbePath:
+		req, err := decodePayload[ProbePathRequest](request.Payload)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		r, err := xray.ProbePath(req.URL, req.MinBytes, req.Timeout, req.DNSDomain)
+		if err != nil {
+			return encodeInvokeResponse(nil, err)
+		}
+		return encodeInvokeResponse(ProbePathResponse{
+			DNSOK: r.DNSOK, DNSMs: r.DNSMs, DNSError: r.DNSError,
+			DownloadOK: r.DownloadOK, DownloadMs: r.DownloadMs, DownloadBytes: r.DownloadBytes, DownloadError: r.DownloadError,
+		}, nil)
 	case LibXrayMethodTestXray:
 		return invokeTestXray(request.Payload)
 	case LibXrayMethodRunXray:
