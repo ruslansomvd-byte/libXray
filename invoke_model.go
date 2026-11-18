@@ -187,12 +187,15 @@ type DirectHTTPRequest struct {
 	BindInterface string            `json:"bindInterface,omitempty"` // "auto" -- физический
 	DNS           string            `json:"dns,omitempty"`           // "77.88.8.8:53"
 	TimeoutSec    int               `json:"timeoutSec,omitempty"`
+	MaxBody       int64             `json:"maxBody,omitempty"` // 0 -- 64 KB
 }
 
 type DirectHTTPResponse struct {
-	Status     int    `json:"status"`
-	BodyBase64 string `json:"bodyBase64,omitempty"`
-	Interface  string `json:"interface,omitempty"`
+	Status     int               `json:"status"`
+	BodyBase64 string            `json:"bodyBase64,omitempty"`
+	Interface  string            `json:"interface,omitempty"`
+	Headers    map[string]string `json:"headers,omitempty"`
+	Truncated  bool              `json:"truncated,omitempty"`
 }
 
 type RunXrayRequest struct {

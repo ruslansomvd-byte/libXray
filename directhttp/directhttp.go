@@ -16,6 +16,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -30,12 +31,26 @@ type Request struct {
 	Interface   string // physical interface name; "" = no binding
 	DNS         string // resolver "ip:53" reached over the same interface
 	Timeout     time.Duration
+	// MaxBody caps the response body; 0 = 64 KB. 18.11.2026: the app also
+	// fetches its subscription this way (tens to hundreds of KB), so the cap
+	// is the caller's choice, bounded by maxBodyLimit.
+	MaxBody int64
 }
 
-// Response is what came back; Body is capped at 64 KB.
+// DefaultMaxBody is the body cap when Request.MaxBody is 0.
+const DefaultMaxBody = 64 << 10
+
+// maxBodyLimit is the hard ceiling for Request.MaxBody.
+const maxBodyLimit = 8 << 20
+
+// Response is what came back; Body is capped at Request.MaxBody.
+// Headers carries the first value of every response header, lower-cased
+// names (a subscription's profile-title, subscription-userinfo, ...).
 type Response struct {
-	Status int
-	Body   []byte
+	Status    int
+	Body      []byte
+	Headers   map[string]string
+	Truncated bool
 }
 
 func control(iface string) func(network, address string, c syscall.RawConn) error {
@@ -100,6 +115,27 @@ func Do(req Request) (Response, error) {
 		return Response{}, err
 	}
 	defer resp.Body.Close()
-	body, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
-	return Response{Status: resp.StatusCode, Body: body}, nil
+	limit := req.MaxBody
+	if limit <= 0 {
+		limit = DefaultMaxBody
+	}
+	if limit > maxBodyLimit {
+		limit = maxBodyLimit
+	}
+	// One byte over the cap tells a body that fits exactly from a cut one.
+	body, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return Response{}, err
+	}
+	truncated := int64(len(body)) > limit
+	if truncated {
+		body = body[:limit]
+	}
+	headers := make(map[string]string, len(resp.Header))
+	for k, v := range resp.Header {
+		if len(v) > 0 {
+			headers[strings.ToLower(k)] = v[0]
+		}
+	}
+	return Response{Status: resp.StatusCode, Body: body, Headers: headers, Truncated: truncated}, nil
 }

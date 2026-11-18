@@ -27,6 +27,37 @@ func TestDoPostsBodyAndHeaders(t *testing.T) {
 	}
 }
 
+func TestDoReturnsHeadersAndHonoursBodyCap(t *testing.T) {
+	big := make([]byte, 200<<10)
+	for i := range big {
+		big[i] = 'a'
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Profile-Title", "base64:U0ZFUkE=")
+		w.Header().Set("Subscription-Userinfo", "upload=1; download=2")
+		w.Write(big)
+	}))
+	defer srv.Close()
+	// Default cap: 64 KB, flagged as truncated.
+	r, err := Do(Request{Method: "GET", URL: srv.URL, Timeout: 3 * time.Second})
+	if err != nil || len(r.Body) != DefaultMaxBody || !r.Truncated {
+		t.Fatalf("default cap: len=%d truncated=%v err=%v", len(r.Body), r.Truncated, err)
+	}
+	// Caller's cap large enough: whole body, not truncated, headers lower-cased.
+	r, err = Do(Request{Method: "GET", URL: srv.URL, Timeout: 3 * time.Second, MaxBody: 1 << 20})
+	if err != nil || len(r.Body) != len(big) || r.Truncated {
+		t.Fatalf("big cap: len=%d truncated=%v err=%v", len(r.Body), r.Truncated, err)
+	}
+	if r.Headers["profile-title"] != "base64:U0ZFUkE=" || r.Headers["subscription-userinfo"] != "upload=1; download=2" {
+		t.Fatalf("headers %v", r.Headers)
+	}
+	// Exactly at the cap is not truncated.
+	r, _ = Do(Request{Method: "GET", URL: srv.URL, Timeout: 3 * time.Second, MaxBody: int64(len(big))})
+	if len(r.Body) != len(big) || r.Truncated {
+		t.Fatalf("exact cap: len=%d truncated=%v", len(r.Body), r.Truncated)
+	}
+}
+
 // SFERA_DIRECT_IFACE=en0 go test ./directhttp -run Live -v
 func TestDoLiveBound(t *testing.T) {
 	iface := os.Getenv("SFERA_DIRECT_IFACE")

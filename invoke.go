@@ -508,12 +508,13 @@ func invokeDirectHTTP(payload json.RawMessage) string {
 	r, err := directhttp.Do(directhttp.Request{
 		Method: req.Method, URL: req.URL, Headers: req.Headers, Body: body,
 		ContentType: req.ContentType, Interface: iface, DNS: req.DNS,
-		Timeout: time.Duration(req.TimeoutSec) * time.Second,
+		Timeout: time.Duration(req.TimeoutSec) * time.Second, MaxBody: req.MaxBody,
 	})
 	if err != nil {
 		return encodeInvokeResponse(nil, err)
 	}
 	return encodeInvokeResponse(DirectHTTPResponse{
 		Status: r.Status, BodyBase64: base64.StdEncoding.EncodeToString(r.Body), Interface: iface,
+		Headers: r.Headers, Truncated: r.Truncated,
 	}, nil)
 }
