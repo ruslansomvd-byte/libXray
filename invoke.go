@@ -152,6 +152,8 @@ func Invoke(requestJSON string) string {
 	case LibXrayMethodAwgSocksStopAll:
 		awg.SocksStopAll()
 		return encodeInvokeNoDataResponse(nil)
+	case LibXrayMethodResetConnections:
+		return invokeResetConnections(request.Payload)
 	default:
 		return encodeInvokeResponse(nil, errors.New("unknown method"))
 	}
@@ -516,5 +518,21 @@ func invokeDirectHTTP(payload json.RawMessage) string {
 	return encodeInvokeResponse(DirectHTTPResponse{
 		Status: r.Status, BodyBase64: base64.StdEncoding.EncodeToString(r.Body), Interface: iface,
 		Headers: r.Headers, Truncated: r.Truncated,
+	}, nil)
+}
+
+func invokeResetConnections(payload json.RawMessage) string {
+	request, err := decodePayload[ResetConnectionsRequest](payload)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	result, err := xray.ResetConnections(request.KeepLocalAddrs)
+	if err != nil {
+		return encodeInvokeResponse(nil, err)
+	}
+	return encodeInvokeResponse(&ResetConnectionsResponse{
+		Closed:   result.Closed,
+		Kept:     result.Kept,
+		Canceled: result.Canceled,
 	}, nil)
 }

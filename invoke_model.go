@@ -48,6 +48,8 @@ const (
 	LibXrayMethodGoMemStats LibXrayMethod = "goMemStats"
 	// Дополнение маршрутов для Android ниже 13 (нет excludeRoute).
 	LibXrayMethodRoutesComplement LibXrayMethod = "routesComplement"
+	// 22.12.2026: закрыть зависшие соединения без перезапуска ядра (upstream libXray #176).
+	LibXrayMethodResetConnections LibXrayMethod = "resetConnections"
 )
 
 type LibXrayInvokeRequest struct {
@@ -218,4 +220,14 @@ type BalancerOverrideRequest struct {
 
 type GetXrayStateResponse struct {
 	Running bool `json:"running"`
+}
+
+type ResetConnectionsRequest struct {
+	KeepLocalAddrs []string `json:"keepLocalAddrs,omitempty"`
+}
+
+type ResetConnectionsResponse struct {
+	Closed   int `json:"closed"`
+	Kept     int `json:"kept"`
+	Canceled int `json:"canceled"`
 }
